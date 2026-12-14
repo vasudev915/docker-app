@@ -16,12 +16,18 @@ jobs:
         run: docker build -t myapp:ci .
 
       - name: Run container
-        run: docker run -d -p 5001:5000 --name test-app myapp:ci
+        run: docker run -d -p 5000:5000 --name test-app myapp:ci
 
       - name: Test the app responds
         run: |
           sleep 3
           curl --fail http://localhost:5000
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
         if: github.event_name == 'push'
@@ -30,10 +36,12 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Push image
-        if: github.event_name == 'push'
-        run: |
-          docker tag myapp:ci ${{ secrets.DOCKERHUB_USERNAME }}/myapp:latest
-          docker tag myapp:ci ${{ secrets.DOCKERHUB_USERNAME }}/myapp:${{ github.sha }}
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/my-app:latest
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/my-app:${{ github.sha }}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/myapp:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/myapp:${{ github.sha }}
