@@ -6,14 +6,19 @@ on:
   pull_request:
 
 jobs:
-  hello:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Say hello
-        run: echo "Hello from GitHub Actions"
+      - name: Build Docker image
+        run: docker build -t my-app:ci .
 
-      - name: List the files
-        run: ls -la
+      - name: Run container
+        run: docker run -d -p 5000:5000 --name test-app my-app:ci
+
+      - name: Test the app responds
+        run: |
+          sleep 3
+          curl --fail http://localhost:5000
