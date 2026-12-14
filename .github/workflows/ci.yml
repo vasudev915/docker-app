@@ -13,27 +13,12 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Build Docker image
-        run: docker build -t my-app:ci .
+        run: docker build -t myapp:ci .
 
       - name: Run container
-        run: docker run -d -p 5000:5000 --name test-app my-app:ci
+        run: docker run -d -p 5001:5000 --name test-app myapp:ci
 
       - name: Test the app responds
         run: |
           sleep 3
           curl --fail http://localhost:5000
-
-      - name: Log in to Docker Hub
-        if: github.event_name == 'push'
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Push image
-        if: github.event_name == 'push'
-        run: |
-          docker tag my-app:ci ${{ secrets.DOCKERHUB_USERNAME }}/my-app:latest
-          docker tag my-app:ci ${{ secrets.DOCKERHUB_USERNAME }}/my-app:${{ github.sha }}
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/my-app:latest
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/my-app:${{ github.sha }}
